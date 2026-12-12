@@ -1,6 +1,6 @@
 {
-  "name": "Talk Gym Solo",
-  "short_name": "Talk Gym",
+  "name": "Talk",
+  "short_name": "Talk",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
