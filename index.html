@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk Gym Solo</title>
+<meta name="claude:search" content="A one-person speaking trainer. Pick a topic card and a time from 30 seconds to 20 minutes, plan briefly, talk while the app records, then listen back and tag each mistake as small, medium or big using exact rules, and rate the talk's structure on five questions. Tracks scores over time. Like a speech coach or public speaking practice app.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0571D3">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFFEFB,#14161b);--card:light-dark(#fff,#1f222a);--ink:light-dark(#2A2826,#f1eee9);--mut:light-dark(#77716b,#a29d96);--line:light-dark(#ece7df,#2e323b);--p1:#0571D3;--p2:#FF59F8;--bad:#F3080F;--good:#12a150;--s:#e0a400;--m:#ff6a3d;--b:#F3080F;--k:#12a150}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:10px 16px;font-weight:800;background:var(--line)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px max(16px,calc(50% - 480px));background:var(--p1);color:#fff;flex-wrap:wrap}
+header h1{margin:0;font-size:22px;font-weight:900;flex:1;line-height:1.05}
+header button{background:rgba(255,255,255,.18);color:#fff;min-height:40px;padding:6px 12px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h2{font-size:28px;line-height:1.1;margin:4px 0 8px;font-weight:900}
+h3{margin:0 0 6px;font-size:18px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.box{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
+.lbl{font-weight:800;font-size:14px;margin:0 0 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:42px;padding:8px 14px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--p1);color:#fff}
+.topic{font-size:clamp(26px,5.5vw,40px);font-weight:900;line-height:1.1;margin:6px 0 10px;text-wrap:balance}
+.cat{display:inline-block;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--p2) 22%,transparent)}
+.go{background:var(--p1);color:#fff;font-size:19px;padding:14px 26px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{font-size:14px;font-weight:700;padding:8px 12px;border-radius:12px;display:inline-block}
+.note.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.note.no{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.stage{background:var(--card);border-radius:24px;padding:18px;text-align:center;transition:box-shadow .15s}
+.stage.flash{box-shadow:0 0 0 6px var(--bad)}
+.clock{font-size:72px;font-weight:900;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:0 auto 12px;max-width:640px}
+.bar i{display:block;height:100%;background:var(--p1);width:100%}
+.rec{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.rec i{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.25}}
+.lvl{height:8px;border-radius:99px;background:var(--line);max-width:240px;margin:8px auto;overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--good);transition:width .05s}
+.plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.plan div{background:var(--bg);border-radius:14px;padding:10px 6px;font-weight:800;font-size:15px}
+.plan span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.curve{font-size:20px;font-weight:900;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--p2) 22%,transparent);margin:10px 0}
+.tags{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.tags button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;color:#fff;background:var(--c);min-height:76px}
+.tags button b{font-size:18px}.tags button small{font-weight:600;font-size:12px;opacity:.95;line-height:1.25}
+.player{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.pp{width:64px;height:64px;border-radius:50%;background:var(--p1);color:#fff;font-size:22px;padding:0}
+.time{font-variant-numeric:tabular-nums;font-weight:800;min-width:110px}
+.tl{position:relative;height:44px;background:var(--bg);border-radius:12px;margin:12px 0;cursor:pointer;touch-action:none}
+.tl .fill{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--p1) 18%,transparent);border-radius:12px 0 0 12px;pointer-events:none}
+.tl .tk{position:absolute;top:6px;bottom:6px;width:4px;margin-left:-2px;border-radius:2px;pointer-events:none}
+.tl .si{position:absolute;bottom:0;height:6px;background:var(--mut);opacity:.5;pointer-events:none}
+.tl .hd{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);pointer-events:none}
+.tlist{display:grid;gap:6px;margin-top:10px;text-align:left}
+.tlist div{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:4px 4px 4px 10px;font-size:14px}
+.tlist button{min-height:36px;padding:4px 10px;font-size:13px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+details{background:var(--bg);border-radius:14px;padding:10px 14px;margin-top:12px;text-align:left}
+summary{font-weight:800;cursor:pointer}
+.rules p{margin:8px 0;font-size:15px}
+.q{margin:0 0 16px;text-align:left}
+.q p{margin:0 0 8px;font-weight:800}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts button{font-weight:600;font-size:14px;text-align:left;line-height:1.3;padding:10px 12px}
+.opts button b{display:block;font-size:18px}
+.opts button[aria-pressed=true]{background:var(--p1);color:#fff}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.big div{background:var(--bg);border-radius:16px;padding:14px}
+.big b{display:block;font-size:40px;font-weight:900;line-height:1}
+.big span{font-size:13px;color:var(--mut);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.stats div{background:var(--bg);border-radius:14px;padding:10px}
+.stats b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.stats span{font-size:13px;color:var(--mut);font-weight:700}
+.hist{display:grid;gap:6px}
+.hist button{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;font-weight:600;background:var(--bg);font-size:14px;padding:8px 12px}
+.hist b{font-size:18px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:70px;margin:6px 0 4px}
+.spark i{flex:1;border-radius:3px 3px 0 0;min-height:3px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.set select{padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+@media(max-width:560px){.tags,.plan{grid-template-columns:repeat(2,minmax(0,1fr))}.opts{grid-template-columns:1fr}.clock{font-size:58px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Talk Gym Solo</h1><button id="hb">History</button><button id="home" hidden>Back</button></header>
+<main id="app"></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mmss=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+const DECK={
+"Looks & grooming":["The perfect grooming routine for a lazy guy","Everything I know about skincare","How to pick a haircut for your face","Why some guys look good in photos and others don't","The most underrated grooming product","Beard or no beard: make the case","How to smell good all day","What actually makes a face look healthy","My honest opinion on looksmaxxing","How to look less tired","The biggest grooming mistakes guys make","How to dress well on a small budget","Why posture changes how people see you","What I'd change about my look if I could","Teeth: what matters and what's hype","How to look good on camera","The worst haircut I ever had, the full story","Does height matter as much as people say?","How to glow up in 3 months","Sell sunscreen to a guy who never wears it","What people notice first about a face","What I'd tell a 20-year-old worried about hair loss","Glasses or contacts?","Tattoos: yes or no","My morning routine, step by step"],
+"Fitness & food":["How to start the gym when you know nothing","What I eat in a normal day, and what I'd change","Explain protein to a 10-year-old","Why most people quit the gym in February","The perfect cheap meal","Cardio vs weights: make your case","Bulking or cutting at 18","Why skipping leg day is a crime","How to stay consistent when motivation is gone","Sugar: villain or overhyped?","The best workout for someone with 20 minutes","Which supplements I think are worth it and which aren't","My dream body and how long it would really take","How to meal prep for a week","Fast food: the least bad options","Sleep vs training: what matters more","How to get your first pull-up","What gym culture gets wrong","Home workouts vs the gym","Why drinking enough water matters","The food I could eat every day","Calisthenics or weights","Running: love it or hate it","How to not get injured at the gym","Cheat days: good or bad"],
+"Life & opinions":["What being 18 is actually like","What school should teach but doesn't","The scariest thing about moving abroad","How to make friends in a new city","Phones ruin mornings: agree or disagree","A rule I'd make if I ran the country","The best advice I ever got","Money: what I wish I knew at 15","How to stop procrastinating","Is university worth it?","My perfect Sunday","The most overrated trend right now","Why Sofia is underrated","What I'd tell my 12-year-old self","How to handle a bad day","Discipline vs motivation","What makes someone a good friend","Social media: net good or net bad?","The hardest thing I've ever done","How to be less awkward","Living with parents vs living alone","The best decision I've made this year","What success means to me","How to talk to someone you don't know","Things guys do that instantly look bad"],
+"YouTube & creating":["Why I started a YouTube channel","What makes a video impossible to click off","Pitch my channel to a stranger","My best video idea that I haven't made yet","What I'd do with 1 million subscribers","The YouTuber I'd learn the most from and why","How to make a boring topic interesting","What makes a thumbnail work","Why talking to a camera is hard","The perfect video length","Explain YouTube to a grandma","What I learned from my last video","Why I only make long videos","How I'd grow a channel from zero","What makes a creator likeable","The worst video I've ever watched","Why most creators quit","My editing process, step by step","Should creators show their face?","An experiment I'd love to try on camera","How to come up with video ideas","What I'd change about YouTube","A video that changed how I think","Pitch my next video like it's already a hit","How to handle hate comments"],
+"Story time":["The most embarrassing moment of my life","A time I was really wrong","My best holiday memory","The day everything went wrong","A teacher I'll never forget","The first time I did something scary","A funny story about my brother","The best event I've ever been to","The time I got lost","The first money I ever earned","A time I stood up for something","A story with a lesson I still remember","The strangest person I've ever met","Growing up in Bulgaria","The worst trip I've taken","A time I won something","The moment I decided to change something about myself","A fight I regret","The best meal of my life","The best day of this year","How I met my best friend","A time I failed in public","A dream I still remember","My first day at a new school","Something that changed how I see the world"],
+"Explain it":["How the stomach digests food","Why we get bloated","How muscles grow","How sleep works","Why acne happens","How YouTube decides what to recommend","How a camera takes a photo","How compound interest works","Why the sky is blue","How the internet reaches your phone","How caffeine wakes you up","How a car engine works","How vaccines work","Why we dream","How sunscreen protects skin","How credit cards work","How a plane flies","How habits form","Why salty food makes you thirsty","How elections work","Why music makes you feel things","How a video game gets made","Why we get sleepy after a big meal","How the heart pumps blood","How a tan happens"],
+"Debate":["Morning workouts beat evening workouts","Looks matter more than personality at first","Everyone should learn to cook","School uniforms are good","Cold showers are worth it","Money buys happiness","Pineapple belongs on pizza","AI will make most jobs worse","Social media should be 16+","Cats are better than dogs","University is a waste for most people","Breakfast is the most important meal","Video games are good for you","Online school is better than real school","Fame is a curse","Short videos are killing attention spans","Expensive clothes are worth it","Everyone should live abroad once","Being early beats being on time","Summer beats winter","Most self-improvement content is useless","Kids shouldn't have phones before 14","Gym selfies are fine","Being single at 18 is better","Discipline beats talent"],
+"Random fun":["Sell me the chair you're sitting on","Defend the worst food you can think of","Explain the gym to someone from 1850","Which animal would be the rudest if animals could talk?","Pitch a brand new holiday","Describe your room like a real estate agent","The best and worst smell in the world","Commentate someone brushing their teeth like it's a final","Invent a new sport and explain the rules","What aliens would think of TikTok","Your life as a movie trailer","Convince me to drink more water","The worst superpower","Review your own face like a product","Design the perfect school day","Narrate a nature documentary about your family","Be a tour guide for your street","What you'd do as president for one day","Host a cooking show about toast","Swapping lives with your brother for a week","Explain a meme to your grandma","Pitch a ridiculous startup","The most useless invention ever","Rate every room in your home","Give a weather report for your mood"]};
+const CATS=Object.keys(DECK);
+const TIMES=[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min'],[600,'10 min'],[900,'15 min'],[1200,'20 min']];
+const CURVES=["Give a specific example","Tell a quick personal story about it","Argue the opposite side for 20 seconds","Explain it to a 10-year-old","Ask the viewer a question","Make a joke about it","Sum up what you've said in one sentence","What would a critic say?","Why should anyone care?","Give a number or a fact you're sure of"];
+
+/* Mistake levels: defined by what you would do with it in the edit */
+const TAG={
+ s:{name:'Small',pts:1,key:'1',c:'var(--s)',short:'filler sound or empty word',
+    rule:'Wouldn\'t cut it, but it\'s noise. A sound (um, uh, eh, mm, a stretched "sooo") or a word that adds nothing. Test: delete the word in your head. If the sentence means exactly the same, it\'s a filler. "This is actually gonna make a difference" where actually means "more than you\'d think" is NOT a filler. "You know how to do it" is NOT a filler.'},
+ m:{name:'Medium',pts:3,key:'2',c:'var(--m)',short:'you\'d jump-cut it',
+    rule:'You\'d tighten it with a jump cut. Restarting a sentence, correcting a word you got wrong, tripping over words, repeating yourself because you lost your place, or 2 to 5 seconds of silence while you search for the next thing.'},
+ b:{name:'Big',pts:8,key:'3',c:'var(--b)',short:'you\'d cut the whole part',
+    rule:'You\'d have to cut the whole part out. Losing your thread ("wait, what was I saying"), a tangent longer than one sentence, saying something wrong or contradicting yourself, silence over 5 seconds, or a stretch that makes no sense.'},
+ k:{name:'Keeper',pts:0,key:'4',c:'var(--k)',short:'line good enough for a video',
+    rule:'Not a mistake: a sentence good enough to use in a real video, hook or title. Not scored, saved with its time so you can find it again.'}
+};
+const RUBRIC=[
+ ['point','Main point','Within the first 20 seconds, did you say your main point in one sentence?',['No','Vague or late','Yes, clear and early']],
+ ['order','Order','Afterwards, can you name your parts in order (for example: point, reason, story, ending)?',['No clear parts','Parts, but jumping back and forth','Clear parts, each leads to the next']],
+ ['proof','Proof','Did you back your points with specific examples, stories or numbers?',['None','One','Two or more']],
+ ['track','On topic','Did everything connect to the topic card? (Curveballs you were given don\'t count.)',['Two or more tangents','One tangent','No tangents']],
+ ['end','Ending','How did you finish?',['Ran out or stopped mid-thought','Faded out, sort of summed up','Clear final sentence: a takeaway or conclusion']]
+];
+
+let S=Object.assign({cats:CATS.slice(),time:120,plan:15,curves:false,pause:0,sound:true},store.get('tgs2-set',{}));
+const saveSet=()=>store.set('tgs2-set',S);
+let deck=[],topic=null;
+function drawTopic(){deck=deck.filter(t=>S.cats.includes(t[0]));if(!deck.length)deck=shuffle(S.cats.flatMap(c=>DECK[c].map(t=>[c,t])));return deck.pop()}
+const hist=()=>store.get('tgs2-hist',[]);
+const saveHist=h=>store.set('tgs2-hist',h);
+
+/* ---------- audio storage (IndexedDB) ---------- */
+const idb=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('talkgym',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('audio',m),q=f(t.objectStore('audio'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),keys:()=>tx('readonly',s=>s.getAllKeys())}})();
+const KEEP_AUDIO=30;
+async function pruneAudio(){try{const ids=new Set(hist().slice(-KEEP_AUDIO).map(h=>h.id));for(const k of await idb.keys())if(!ids.has(k))await idb.del(k)}catch{}}
+
+/* ---------- sound ---------- */
+let ac=null;
+function ctx(){try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}return ac}
+function beep(f=880,d=.15,v=.15){if(!S.sound)return;const a=ctx();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type=f<300?'square':'sine';o.frequency.value=f;g.gain.value=v;o.connect(g).connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.stop(a.currentTime+d)}catch{}}
+
+let TK=null;const stopTick=()=>{if(TK){clearInterval(TK);TK=null}};
+function nav(showBack){$('#home').hidden=!showBack;$('#hb').hidden=showBack}
+
+/* ---------- home ---------- */
+const inClaude=/claude/.test(location.hostname);
+const canRec=!inClaude&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function home(){
+  stopTick();killMic();nav(false);
+  if(!topic)topic=drawTopic();
+  $('#app').innerHTML=`
+  <section class="box"><span class="cat">${esc(topic[0])}</span><div class="topic">${esc(topic[1])}</div>
+    <div class="row"><button class="go" id="go">Start</button><button id="re">New topic</button></div>
+    <p style="margin:12px 0 0"><span class="note ${canRec?'ok':'no'}">${canRec?'Records your round so you can listen back and tag it':inClaude?'Claude blocks the mic here, so no listen-back: tag yourself live. Use the app version to record.':'This browser can\'t record: tag yourself live during the round'}</span></p></section>
+  <section class="box"><p class="lbl">How long you talk</p><div class="chips" id="tm">${TIMES.map(([v,t])=>`<button aria-pressed="${S.time==v}" data-v="${v}">${t}</button>`).join('')}</div>
+    <p class="lbl" style="margin-top:14px">Planning time first</p><div class="chips" id="pl">${[[0,'None'],[15,'15 s'],[30,'30 s'],[60,'1 min']].map(([v,t])=>`<button aria-pressed="${S.plan==v}" data-v="${v}">${t}</button>`).join('')}</div></section>
+  <section class="box"><p class="lbl">Topics (${S.cats.reduce((n,c)=>n+DECK[c].length,0)} cards)</p><div class="chips" id="ct">${CATS.map(c=>`<button aria-pressed="${S.cats.includes(c)}" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div></section>
+  <section class="box"><p class="lbl">Settings</p><div class="set">
+    <label>Curveball prompts <select id="s-c"><option value="1">On</option><option value="0">Off</option></select></label>
+    <label>Beep on silence longer than <select id="s-p">${[[0,'Off'],[2,'2 s'],[3,'3 s'],[5,'5 s']].map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label>Sounds <select id="s-s"><option value="1">On</option><option value="0">Off</option></select></label>
+  </div></section>
+  <section class="box rules"><h3>How a round works</h3>
+    <p>1. Plan (optional): main point, why, example, takeaway. 2. Talk until the timer ends. The app records you. 3. Listen back and tap a tag the moment you hear a mistake. 4. Rate the structure on 5 questions. You get two scores: <b>Delivery</b> (from your tags) and <b>Structure</b> (out of 10).</p>
+    <details><summary>The exact tagging rules</summary>${Object.values(TAG).map(t=>`<p><span class="dot" style="background:${t.c}"></span><b>${t.name}${t.pts?` (−${t.pts})`:''}:</b> ${esc(t.rule)}</p>`).join('')}<p><b>One tag per moment.</b> If a moment fits two levels, use the bigger one.</p></details>
+  </section>`;
+  $('#s-c').value=S.curves?1:0;$('#s-p').value=S.pause;$('#s-s').value=S.sound?1:0;
+  $('#s-c').onchange=e=>{S.curves=e.target.value==='1';saveSet()};$('#s-p').onchange=e=>{S.pause=+e.target.value;saveSet()};$('#s-s').onchange=e=>{S.sound=e.target.value==='1';saveSet()};
+  const chip=(id,key)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=+b.dataset.v;saveSet();$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  chip('#tm','time');chip('#pl','plan');
+  $('#ct').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.v;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];if(!S.cats.length)S.cats=[c];saveSet();if(!S.cats.includes(topic[0]))topic=drawTopic();home()};
+  $('#re').onclick=()=>{topic=drawTopic();home()};
+  $('#go').onclick=start;
+}
+
+/* ---------- mic ---------- */
+let MIC=null; // {stream, rec, chunks, an, buf, mime}
+function killMic(){if(MIC){try{MIC.rec&&MIC.rec.state!=='inactive'&&MIC.rec.stop()}catch{}MIC.stream.getTracks().forEach(t=>t.stop());MIC=null}}
+async function openMic(){
+  if(!canRec)return null;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+    const a=ctx();let an=null,buf=null;
+    if(a){an=a.createAnalyser();an.fftSize=1024;a.createMediaStreamSource(stream).connect(an);buf=new Float32Array(an.fftSize)}
+    return{stream,mime,an,buf,chunks:[],rec:null};
+  }catch(e){return null}
+}
+function level(){if(!MIC||!MIC.an)return 0;MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(const v of MIC.buf)s+=v*v;return Math.sqrt(s/MIC.buf.length)}
+
+/* ---------- round ---------- */
+let R=null;
+async function start(){
+  nav(true);
+  const tp=topic;
+  R={topic:tp,dur:S.time,id:'r'+Date.now(),tags:[],sil:[],live:false};
+  ctx();
+  $('#app').innerHTML=`<section class="stage"><p class="mut">Getting the mic ready…</p></section>`;
+  MIC=await openMic();
+  R.live=!MIC; // no recording: tag live instead
+  if(S.plan>0)planPhase();else talkPhase();
+}
+function planPhase(){
+  $('#app').innerHTML=`<section class="stage"><span class="cat">${esc(R.topic[0])}</span><div class="topic" style="font-size:clamp(22px,4.5vw,32px)">${esc(R.topic[1])}</div>
+    <p class="lbl">Plan it. Don't write sentences, just know these four:</p>
+    <div class="plan"><div>Main point<span>one sentence</span></div><div>Why<span>your reason</span></div><div>Example<span>story, number, case</span></div><div>Takeaway<span>your last line</span></div></div>
+    <div class="clock" id="ck">${mmss(S.plan)}</div><div class="bar"><i id="br"></i></div>
+    <button class="go" id="sk">I'm ready, start talking</button></section>`;
+  const end=performance.now()+S.plan*1000;
+  $('#sk').onclick=talkPhase;
+  stopTick();TK=setInterval(()=>{const l=(end-performance.now())/1000;$('#ck').textContent=mmss(Math.ceil(l));$('#br').style.width=Math.max(0,l/S.plan*100)+'%';if(l<=0)talkPhase()},100);
+}
+function talkPhase(){
+  stopTick();
+  const tg=R.live?`<div class="tags">${Object.entries(TAG).map(([k,t])=>`<button style="--c:${t.c}" data-k="${k}"><b>${t.name}</b><small>${esc(t.short)}</small></button>`).join('')}</div><p class="mut sm">No recording here, so tap when it happens. Keys 1 2 3 4.</p>`:'';
+  $('#app').innerHTML=`<section class="stage" id="st">
+    <span class="cat">${esc(R.topic[0])}</span><div class="topic" style="font-size:clamp(20px,4vw,28px)">${esc(R.topic[1])}</div>
+    ${MIC?'<span class="rec"><i></i>Recording</span><div class="lvl"><i id="lv"></i></div>':'<span class="note no">Not recording</span>'}
+    <div class="clock" id="ck">${mmss(R.dur)}</div><div class="bar"><i id="br"></i></div>
+    <div class="curve" id="cv" hidden></div>
+    ${tg}
+    <div class="row" style="justify-content:center;margin-top:12px"><button id="fin">Finish now</button></div></section>`;
+  if(R.live)$('#app').querySelector('.tags').onclick=e=>{const b=e.target.closest('button');if(b)liveTag(b.dataset.k)};
+  $('#fin').onclick=()=>endTalk();
+  if(MIC){MIC.rec=new MediaRecorder(MIC.stream,MIC.mime?{mimeType:MIC.mime,audioBitsPerSecond:32000}:undefined);MIC.rec.ondataavailable=e=>{if(e.data&&e.data.size)MIC.chunks.push(e.data)};MIC.rec.start(1000)}
+  const t0=performance.now();R.t0=t0;
+  let floor=null,spoke=false,quietFrom=null,flagged=false,nextCurve=R.dur>=120?50000+Math.random()*20000:Infinity,wrap=false,lb=null;
+  beep(990,.15);
+  TK=setInterval(()=>{
+    const n=performance.now(),el=(n-t0)/1000,left=R.dur-el;
+    $('#ck').textContent=mmss(Math.ceil(left));$('#br').style.width=Math.max(0,left/R.dur*100)+'%';
+    if(MIC&&MIC.an){
+      const v=level();floor=floor===null?v:Math.min(v,floor*1.003+1e-5);
+      const th=Math.max(.012,floor*3.5),loud=v>th;
+      const lv=$('#lv');if(lv)lv.style.width=Math.min(100,v/.15*100)+'%';
+      if(loud){spoke=true;if(quietFrom!==null&&el-quietFrom>=2)R.sil.push([+quietFrom.toFixed(1),+(el-quietFrom).toFixed(1)]);quietFrom=null;flagged=false}
+      else if(spoke){if(quietFrom===null)quietFrom=el;if(S.pause&&!flagged&&el-quietFrom>S.pause){flagged=true;beep(160,.25,.12);const st=$('#st');st.classList.add('flash');setTimeout(()=>st&&st.classList.remove('flash'),250)}}
+    }
+    if(S.curves&&el*1000>nextCurve&&left>30){const c=CURVES[Math.floor(Math.random()*CURVES.length)];$('#cv').hidden=false;$('#cv').textContent='Curveball: '+c;beep(1200,.12);nextCurve=el*1000+60000+Math.random()*30000;setTimeout(()=>{const cv=$('#cv');if(cv&&cv.textContent.endsWith(c))cv.hidden=true},20000)}
+    if(S.curves&&R.dur>=120&&!wrap&&left<=20){wrap=true;$('#cv').hidden=false;$('#cv').textContent='Wrap it up: give your takeaway';beep(1200,.12)}
+    if(left<=3&&left>0&&Math.ceil(left)!==lb){lb=Math.ceil(left);beep(660,.08)}
+    if(left<=0)endTalk();
+  },50);
+}
+function liveTag(k){if(!R||!R.t0)return;R.tags.push({t:+((performance.now()-R.t0)/1000).toFixed(1),k});beep(k==='k'?990:200,.12,.1);const st=$('#st');if(st&&k!=='k'){st.classList.add('flash');setTimeout(()=>st.classList.remove('flash'),200)}}
+
+async function endTalk(){
+  if(!R||R.ended)return;R.ended=true;stopTick();beep(330,.5);
+  R.secs=Math.min(R.dur,Math.round((performance.now()-R.t0)/100)/10);
+  let blob=null;
+  if(MIC&&MIC.rec){await new Promise(res=>{MIC.rec.onstop=res;try{MIC.rec.stop()}catch{res()}});blob=new Blob(MIC.chunks,{type:MIC.mime||'audio/webm'})}
+  killMic();
+  R.hasAudio=!!(blob&&blob.size>1000);
+  if(R.hasAudio){try{await idb.put(R.id,blob)}catch{R.saveFail=true}}
+  R.blob=blob;
+  topic=drawTopic();
+  if(R.hasAudio)review(R);else structure(R);
+}
+
+/* ---------- review: listen back and tag ---------- */
+let AU=null,URL_=null;
+function dropAudio(){if(AU){AU.pause();AU=null}if(URL_){URL.revokeObjectURL(URL_);URL_=null}}
+function review(rd){
+  stopTick();dropAudio();nav(true);
+  const D=rd.secs;
+  $('#app').innerHTML=`<section class="stage">
+    <p class="mut" style="margin:0">${esc(rd.topic[1])}</p>
+    <h2>Listen back. Tap the moment you hear it.</h2>
+    <div class="player"><button id="b5" aria-label="Back 5 seconds">−5</button><button class="pp" id="pp" aria-label="Play">▶</button><button id="f5" aria-label="Forward 5 seconds">+5</button>
+      <span class="time" id="tt">0:00 / ${mmss(D)}</span>
+      <span class="chips" id="sp">${[1,1.25,1.5,2].map(v=>`<button aria-pressed="${v===1}" data-v="${v}">${v}×</button>`).join('')}</span></div>
+    <div class="tl" id="tl"><div class="fill" id="fl"></div>${(rd.sil||[]).map(([t,d])=>`<div class="si" style="left:${t/D*100}%;width:${Math.max(.4,d/D*100)}%"></div>`).join('')}<div id="tks"></div><div class="hd" id="hd"></div></div>
+    <p class="mut sm" style="margin:-6px 0 0;text-align:left">Grey marks under the bar = silences over 2 s the mic picked up. Tap the bar to jump.</p>
+    <div class="tags">${Object.entries(TAG).map(([k,t])=>`<button style="--c:${t.c}" data-k="${k}"><b>${t.name}${t.pts?' −'+t.pts:''}</b><small>${esc(t.short)} · key ${t.key}</small></button>`).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button id="un">Undo last tag</button><span class="mut sm" id="cn"></span></div>
+    <details><summary>The exact rules</summary><div class="rules">${Object.values(TAG).map(t=>`<p><span class="dot" style="background:${t.c}"></span><b>${t.name}:</b> ${esc(t.rule)}</p>`).join('')}<p>A tag lands 1 second before you tap, to cover your reaction time. One tag per moment; if it fits two levels, use the bigger one.</p></div></details>
+    <div class="tlist" id="tls"></div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="go" id="dn">Done listening: rate structure</button></div>
+    <p class="mut sm" style="margin:8px 0 0">Space play/pause · ← → 5 s · 1 2 3 4 tag · Backspace undo</p></section>`;
+  const go=b=>{URL_=URL.createObjectURL(b);AU=new Audio(URL_);AU.preload='auto';
+    AU.addEventListener('loadedmetadata',()=>{if(!isFinite(AU.duration)){AU.currentTime=1e7;AU.addEventListener('timeupdate',()=>{AU.currentTime=0},{once:true})}});
+    AU.onended=()=>{$('#pp').textContent='▶'}};
+  if(rd.blob)go(rd.blob);else idb.get(rd.id).then(b=>{if(b)go(b);else $('#tt').textContent='Recording not found'}).catch(()=>{});
+  const cur=()=>AU?Math.min(D,AU.currentTime):0;
+  const paint=()=>{
+    $('#tks').innerHTML=rd.tags.map(g=>`<div class="tk" style="left:${g.t/D*100}%;background:${TAG[g.k].c}"></div>`).join('');
+    const c={s:0,m:0,b:0,k:0};rd.tags.forEach(g=>c[g.k]++);
+    $('#cn').textContent=`${c.s} small · ${c.m} medium · ${c.b} big · ${c.k} keeper`;
+    $('#tls').innerHTML=rd.tags.slice().sort((a,b)=>a.t-b.t).map(g=>`<div><button data-seek="${g.t}">${mmss(g.t)}</button><span><span class="dot" style="background:${TAG[g.k].c}"></span>${TAG[g.k].name}</span><button data-del="${rd.tags.indexOf(g)}" aria-label="Delete tag">Delete</button></div>`).join('');
+  };
+  paint();
+  const seek=t=>{if(AU){AU.currentTime=Math.max(0,Math.min(D,t))}};
+  const tag=k=>{rd.tags.push({t:+Math.max(0,cur()-1).toFixed(1),k});beep(k==='k'?990:220,.08,.08);paint()};
+  const toggle=()=>{if(!AU)return;if(AU.paused){AU.play().catch(()=>{});$('#pp').textContent='❚❚'}else{AU.pause();$('#pp').textContent='▶'}};
+  $('#pp').onclick=toggle;$('#b5').onclick=()=>seek(cur()-5);$('#f5').onclick=()=>seek(cur()+5);
+  $('#sp').onclick=e=>{const b=e.target.closest('button');if(!b||!AU)return;AU.playbackRate=+b.dataset.v;$('#sp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  $('#app').querySelector('.tags').onclick=e=>{const b=e.target.closest('button');if(b)tag(b.dataset.k)};
+  $('#un').onclick=()=>{rd.tags.pop();paint()};
+  $('#tls').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.seek)seek(+b.dataset.seek-2);if(b.dataset.del){rd.tags.splice(+b.dataset.del,1);paint()}};
+  const tl=$('#tl');tl.onpointerdown=e=>{const r=tl.getBoundingClientRect();seek((e.clientX-r.left)/r.width*D)};
+  $('#dn').onclick=()=>{dropAudio();structure(rd)};
+  REVIEW={tag,toggle,seek,cur,undo:()=>{rd.tags.pop();paint()}};
+  stopTick();TK=setInterval(()=>{if(!AU)return;const c=cur();$('#tt').textContent=`${mmss(c)} / ${mmss(D)}`;$('#fl').style.width=(c/D*100)+'%';$('#hd').style.left=(c/D*100)+'%'},100);
+}
+let REVIEW=null;
+
+/* ---------- structure ---------- */
+function structure(rd){
+  stopTick();REVIEW=null;nav(true);
+  rd.rub=rd.rub||{};
+  $('#app').innerHTML=`<section class="box"><p class="mut" style="margin:0">${esc(rd.topic[1])}</p><h2>Structure: 5 questions</h2>
+    <p class="mut sm">Answer for the talk as a whole. Each answer is 0, 1 or 2 points.</p>
+    ${RUBRIC.map(([k,name,q,o])=>`<div class="q"><p>${name}: ${esc(q)}</p><div class="opts" data-q="${k}">${o.map((t,i)=>`<button aria-pressed="${rd.rub[k]===i}" data-v="${i}"><b>${i}</b>${esc(t)}</button>`).join('')}</div></div>`).join('')}
+    ${rd.hasAudio?'':'<p class="note no">No recording this round, so your delivery score uses the tags you tapped live.</p>'}
+    <div class="row" style="margin-top:6px"><button class="go" id="sv" disabled>Save round</button>${rd.hasAudio?'<button id="bk">Back to listening</button>':''}<span class="mut sm" id="left"></span></div></section>`;
+  const upd=()=>{const n=RUBRIC.filter(([k])=>rd.rub[k]===undefined).length;$('#sv').disabled=n>0;$('#left').textContent=n?n+' left':''};
+  upd();
+  $('#app').querySelectorAll('.opts').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;rd.rub[g.dataset.q]=+b.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+  const bk=$('#bk');if(bk)bk.onclick=()=>review(rd);
+  $('#sv').onclick=()=>saveRound(rd);
+}
+function calc(rd){
+  const c={s:0,m:0,b:0,k:0};rd.tags.forEach(g=>c[g.k]++);
+  const mins=Math.max(rd.secs,10)/60,loss=(c.s*TAG.s.pts+c.m*TAG.m.pts+c.b*TAG.b.pts)/mins;
+  const delivery=Math.round(Math.max(0,100-loss*6));
+  const struct=RUBRIC.reduce((s,[k])=>s+(rd.rub[k]||0),0);
+  return{c,loss:+loss.toFixed(2),delivery,struct};
+}
+function saveRound(rd){
+  const x=calc(rd);
+  const old=hist().find(r=>r.id===rd.id);
+  const rec={id:rd.id,d:old?old.d:new Date().toISOString(),topic:rd.topic[1],cat:rd.topic[0],secs:rd.secs,tags:rd.tags,sil:rd.sil,rub:rd.rub,hasAudio:rd.hasAudio,delivery:x.delivery,loss:x.loss,struct:x.struct};
+  const h=hist().filter(r=>r.id!==rd.id);h.push(rec);saveHist(h.slice(-1000));pruneAudio();
+  results(rec,rd.blob);
+}
+
+/* ---------- results ---------- */
+function results(rec,blob){
+  stopTick();dropAudio();nav(true);
+  const h=hist(),prev=h.filter(r=>r.id!==rec.id).slice(-5);
+  const avg=k=>prev.length?prev.reduce((s,r)=>s+r[k],0)/prev.length:null;
+  const ad=avg('delivery'),as=avg('struct');
+  const c={s:0,m:0,b:0,k:0};rec.tags.forEach(g=>c[g.k]++);
+  const keepers=rec.tags.filter(g=>g.k==='k').sort((a,b)=>a.t-b.t);
+  const weak=RUBRIC.filter(([k])=>(rec.rub[k]||0)<2).map(r=>r[1]);
+  const mins=Math.max(rec.secs,10)/60;
+  const tip=c.b>0?`You had ${c.b} big one${c.b>1?'s':''}. Listen to what happened right before each: usually it's not knowing your next point. Plan your four boxes before you start.`:
+    c.m/mins>=2?'Lots of medium ones (restarts). Slow down a little and finish every sentence, even if it isn\'t perfect.':
+    c.s/mins>=4?'Mostly small ones. When you feel a filler coming, close your mouth for half a second instead. Silence sounds confident.':
+    weak.length?`Delivery was clean. Structure lost points on: ${weak.join(', ')}.`:'Clean and structured. Go longer or pick a harder category.';
+  $('#app').innerHTML=`<section class="box"><p class="mut" style="margin:0">${esc(rec.topic)} · ${mmss(rec.secs)}</p>
+    <div class="big">
+      <div><b style="color:${rec.delivery>=75?'var(--good)':rec.delivery>=50?'var(--p1)':'var(--bad)'}">${rec.delivery}</b><span>Delivery / 100${ad!==null?` · your last 5 avg ${Math.round(ad)}`:''}</span></div>
+      <div><b>${rec.struct}<span style="font-size:22px;color:var(--mut)"> /10</span></b><span>Structure${as!==null?` · last 5 avg ${as.toFixed(1)}`:''}</span></div>
+    </div>
+    <div class="stats">
+      <div><b style="color:var(--s)">${c.s}</b><span>small (−1)</span></div><div><b style="color:var(--m)">${c.m}</b><span>medium (−3)</span></div><div><b style="color:var(--b)">${c.b}</b><span>big (−8)</span></div>
+      <div><b>${rec.loss}</b><span>points lost per minute</span></div><div><b style="color:var(--k)">${c.k}</b><span>keeper lines</span></div>
+    </div>
+    <p class="mut sm">Delivery = 100 − 6 × points lost per minute. Points lost per minute lets you compare a 1-minute round with a 20-minute one.</p>
+    <p style="font-weight:700">${esc(tip)}</p>
+    <div class="stats">${RUBRIC.map(([k,name])=>`<div><b>${rec.rub[k]??'-'}/2</b><span>${name}</span></div>`).join('')}</div>
+    ${keepers.length?`<p class="lbl">Keeper lines</p><div class="tlist">${keepers.map(g=>`<div><span>${mmss(g.t)}</span><span>Keeper</span><span></span></div>`).join('')}</div>`:''}
+    <div class="row" style="margin-top:14px"><button class="go" id="nx">Next topic</button>${rec.hasAudio?'<button id="la">Listen and re-tag</button><button id="dl">Save recording</button>':''}<button id="hs">History</button><button id="hm">Settings</button></div>
+    <p class="mut sm" id="dlm"></p></section>`;
+  $('#nx').onclick=start;$('#hs').onclick=histView;$('#hm').onclick=home;
+  const la=$('#la');if(la)la.onclick=()=>review({id:rec.id,topic:[rec.cat,rec.topic],secs:rec.secs,tags:rec.tags.slice(),sil:rec.sil||[],rub:Object.assign({},rec.rub),hasAudio:true,blob});
+  const dl=$('#dl');if(dl)dl.onclick=async()=>{const b=blob||await idb.get(rec.id).catch(()=>null);if(!b){$('#dlm').textContent='Recording no longer stored (only the last '+KEEP_AUDIO+' are kept).';return}
+    const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`talkgym-${rec.d.slice(0,10)}-${rec.topic.replace(/[^a-z0-9]+/gi,'-').slice(0,40)}.${(b.type||'').includes('mp4')?'m4a':'webm'}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);$('#dlm').textContent='If nothing downloaded, this view blocks downloads: use the app version.'};
+}
+
+/* ---------- history ---------- */
+function histView(){
+  stopTick();dropAudio();nav(true);
+  const h=hist(),last=h.slice(-40);
+  const tot=h.reduce((s,x)=>s+x.secs,0);
+  $('#app').innerHTML=`<section class="box"><h2>History</h2>
+  ${h.length?`<p class="mut" style="margin:0">${h.length} rounds · ${Math.round(tot/60)} minutes talked</p>
+  <p class="lbl" style="margin-top:14px">Delivery, last ${last.length} rounds</p><div class="spark">${last.map(x=>`<i style="height:${Math.max(4,x.delivery)}%;background:var(--p1)" title="${x.delivery}"></i>`).join('')}</div>
+  <p class="lbl" style="margin-top:10px">Structure</p><div class="spark">${last.map(x=>`<i style="height:${Math.max(4,x.struct*10)}%;background:var(--p2)" title="${x.struct}/10"></i>`).join('')}</div>
+  <div class="hist" style="margin-top:14px" id="hl">${h.slice().reverse().slice(0,80).map(x=>`<button data-id="${esc(x.id)}"><b>${x.delivery}</b><span>${esc(x.topic)}<br><span class="mut">${new Date(x.d).toLocaleDateString()} · ${mmss(x.secs)} · ${x.loss} lost/min · structure ${x.struct}/10</span></span><span class="mut">${esc(x.cat)}</span></button>`).join('')}</div>`
+  :'<p class="mut">No rounds yet.</p>'}
+  <p class="mut sm" style="margin-top:12px">Saved on this device. The last ${KEEP_AUDIO} recordings are kept for listening again.</p></section>`;
+  const hl=$('#hl');if(hl)hl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=hist().find(x=>x.id===b.dataset.id);if(r)results(r,null)};
+}
+
+$('#home').onclick=()=>{stopTick();dropAudio();killMic();R=null;REVIEW=null;home()};
+$('#hb').onclick=histView;
+addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  const k={1:'s',2:'m',3:'b',4:'k'}[e.key];
+  if(REVIEW&&$('#pp')){
+    if(k){e.preventDefault();REVIEW.tag(k)}
+    else if(e.key===' '){e.preventDefault();REVIEW.toggle()}
+    else if(e.key==='ArrowLeft'){e.preventDefault();REVIEW.seek(REVIEW.cur()-5)}
+    else if(e.key==='ArrowRight'){e.preventDefault();REVIEW.seek(REVIEW.cur()+5)}
+    else if(e.key==='Backspace'){e.preventDefault();REVIEW.undo()}
+  }else if(R&&R.live&&R.t0&&!R.ended&&k){e.preventDefault();liveTag(k)}
+  else if(e.key===' '&&$('#go')){e.preventDefault();start()}
+});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if(location.hostname==='localhost')window.__tg={get R(){return R},review,structure,saveRound}; // local testing only
+home();
+}
+</script>
+</body>
+</html>
